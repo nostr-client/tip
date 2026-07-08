@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tip — on-chain bitcoin tips demo</title>
+<link rel="stylesheet" href="https://nostr-client.github.io/theme/theme.css">
+<style>
+  body { max-width: 42rem; margin: 2.5rem auto; padding: 0 1.2rem 4rem; }
+  h1 { font-size: 1.4rem; } h1 a { text-decoration: none; }
+  header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+  .try { display: flex; align-items: center; gap: .8rem; padding: .7rem .9rem;
+    background: var(--nc-surface); border: 1px solid var(--nc-line);
+    border-radius: var(--nc-radius-sm); margin: 1rem 0; }
+  input { font: inherit; width: 100%; padding: .55em .7em; border-radius: 9px; box-sizing: border-box;
+    border: 1px solid var(--nc-line); background: var(--nc-surface); color: inherit;
+    font-family: var(--nc-mono); font-size: .82rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1><a href="https://github.com/nostr-client/tip">nostr-client / tip</a></h1>
+  <nostr-login></nostr-login>
+</header>
+
+<p class="nc-muted">On-chain bitcoin tips — no zap servers, no LNURL
+infrastructure, no custodians. A profile publishes a <code>btc</code> /
+<code>btc_test</code> address in its kind-0 (the
+<a href="https://nostr-client.github.io/profile-editor/">profile editor</a> has
+the fields); the tip button shows a BIP-21 QR and a mempool link.
+<strong>Testnet by default</strong> while the convention settles.</p>
+
+<p class="nc-muted">Paste a pubkey/npub whose profile carries an address —
+or set <code>btc_test</code> on your own profile and paste yourself:</p>
+<input id="in" value="" spellcheck="false" placeholder="hex pubkey or npub…">
+<div class="try">
+  <span id="who" class="nc-muted">—</span>
+  <nostr-tip id="tip"></nostr-tip>
+  <nostr-tip id="tipmain" network="mainnet"></nostr-tip>
+</div>
+
+<p class="nc-muted">After paying, the tipper can optionally paste the txid to
+announce the tip on nostr — a plain kind-1 tagged
+<code>['t','onchain-tip']</code>, so tips are queryable without any receipt
+server.</p>
+
+<script type="module">
+  import 'https://nostr-client.github.io/login/login.js'
+  import './tip.js'
+  import { decode } from 'https://nostr-client.github.io/nip19/nip19.js'
+  import { profiles } from 'https://nostr-client.github.io/note/note.js'
+
+  const input = document.getElementById('in')
+  const who = document.getElementById('who')
+
+  function go() {
+    try {
+      const { hex } = decode(input.value)
+      document.getElementById('tip').setAttribute('pubkey', hex)
+      document.getElementById('tipmain').setAttribute('pubkey', hex)
+      who.textContent = 'loading profile…'
+      profiles().get(hex, (p) => {
+        who.textContent = (p?.display_name || p?.name || 'profile') +
+          (p?.btc_test ? ' · has btc_test ✓' : ' · no btc_test') +
+          (p?.btc ? ' · has btc ✓' : ' · no btc')
+      })
+    } catch {}
+  }
+  input.onchange = go
+  window.addEventListener('nostr:login', (e) => { if (!input.value) { input.value = e.detail.pubkey; go() } })
+</script>
+</body>
+</html>
